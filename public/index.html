@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Qobuz Downloader</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo">◆</span>
+        <h1>Qobuz Downloader</h1>
+      </div>
+      <div id="status" class="status status--unknown">checking…</div>
+    </header>
+
+    <main>
+      <section class="card">
+        <h2>Download by URL or ID</h2>
+        <p class="hint">
+          Paste a Qobuz album / track / playlist / artist URL, or use
+          <code>album:ID</code> / <code>track:ID</code>.
+        </p>
+        <div class="row">
+          <input
+            id="ref-input"
+            type="text"
+            placeholder="https://open.qobuz.com/album/…  or  track:12345678"
+          />
+          <select id="quality-select" title="Audio quality"></select>
+          <button id="preview-btn" class="btn btn--ghost">Preview</button>
+          <button id="download-btn" class="btn">Download</button>
+        </div>
+        <div id="preview" class="preview hidden"></div>
+      </section>
+
+      <section class="card">
+        <h2>Search the catalogue</h2>
+        <div class="row">
+          <input id="search-input" type="text" placeholder="Artist, album or track…" />
+          <select id="search-type">
+            <option value="album">Albums</option>
+            <option value="track">Tracks</option>
+            <option value="artist">Artists</option>
+            <option value="playlist">Playlists</option>
+          </select>
+          <button id="search-btn" class="btn">Search</button>
+        </div>
+        <div id="results" class="results"></div>
+      </section>
+
+      <section class="card">
+        <h2>Downloads</h2>
+        <div id="jobs" class="jobs">
+          <p class="muted">No downloads yet.</p>
+        </div>
+      </section>
+    </main>
+
+    <div id="toast" class="toast hidden"></div>
+    <script src="/app.js"></script>
+  </body>
+</html>

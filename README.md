@@ -1,73 +1,119 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="200" alt="Nest Logo" /></a>
-</p>
+# Qobuz Downloader
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+A self-hosted Qobuz music downloader with a **NestJS backend** and a simple
+**web frontend**. You point it at a specific Qobuz album / track / playlist /
+artist (by URL or id) and it downloads the files in the highest quality your
+subscription allows, with proper tags and embedded cover art.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://coveralls.io/github/nestjs/nest?branch=master" target="_blank"><img src="https://coveralls.io/repos/github/nestjs/nest/badge.svg?branch=master#9" alt="Coverage" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+> Requires your own **paid Qobuz subscription**. This tool downloads content you
+> already have access to through your account — it is not a scraper and always
+> requires you to specify exactly what to download. Use it only for personal use
+> and in accordance with Qobuz's terms of service.
 
-## Description
+The Qobuz API approach (bundle credential extraction, request signing, quality
+format ids) follows the well-known [qobuz-dl](https://github.com/vitiko98/qobuz-dl)
+project.
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## Features
 
-## Installation
+- 🔎 **Search** the Qobuz catalogue (albums / tracks / artists / playlists)
+- 🔗 **Download by URL or id** — `https://open.qobuz.com/album/…`, `album:ID`,
+  `track:ID`, or a bare track id
+- 🎚️ **Quality selection** with automatic fallback
+  (27 = FLAC 24/192 → 7 = 24/96 → 6 = CD → 5 = MP3 320)
+- 🏷️ **Tagging** — title/artist/album/track no./disc/year/genre/composer/ISRC/
+  label, plus embedded cover art (FLAC via `ffmpeg`, MP3 natively)
+- 📊 **Live progress** in the browser via Server-Sent Events
+- 🔑 **Credentials**: reads `app_id`/`secret` from config, otherwise auto-extracts
+  them from the Qobuz web player bundle
 
-```bash
-$ yarn install
-```
-
-## Running the app
+## Quick start
 
 ```bash
-# development
-$ yarn run start
-
-# watch mode
-$ yarn run start:dev
-
-# production mode
-$ yarn run start:prod
+yarn install
+cp .env.example .env      # then edit .env with your Qobuz login
+yarn build
+yarn start:prod           # or: yarn start:dev
 ```
 
-## Test
+Open <http://localhost:3000>.
+
+### Configuration (`.env`)
+
+| Variable                | Required | Description                                              |
+| ----------------------- | -------- | -------------------------------------------------------- |
+| `QOBUZ_EMAIL`           | yes\*    | Qobuz account email                                      |
+| `QOBUZ_PASSWORD`        | yes\*    | Plaintext password (md5'd before sending)               |
+| `QOBUZ_PASSWORD_MD5`    | –        | Use instead of `QOBUZ_PASSWORD` if you have the md5      |
+| `QOBUZ_USER_AUTH_TOKEN` | –        | Use a pre-obtained token instead of email/password      |
+| `QOBUZ_APP_ID`          | –        | App id (auto-extracted from the bundle if omitted)      |
+| `QOBUZ_SECRET`          | –        | App secret(s), comma-separated (auto-extracted if omitted) |
+| `DOWNLOAD_DIR`          | –        | Output directory (default `./downloads`)                |
+| `DEFAULT_QUALITY`       | –        | `5`/`6`/`7`/`27` (default `27`)                          |
+| `PORT`                  | –        | HTTP port (default `3000`)                               |
+
+\* Provide either `QOBUZ_EMAIL` + (`QOBUZ_PASSWORD` or `QOBUZ_PASSWORD_MD5`),
+or a `QOBUZ_USER_AUTH_TOKEN`.
+
+> **FLAC tagging** requires `ffmpeg` on the `PATH`. Without it, FLAC files are
+> still downloaded correctly, just without embedded tags. MP3 tagging needs no
+> external tools.
+
+## API
+
+| Method | Path                  | Description                                  |
+| ------ | --------------------- | -------------------------------------------- |
+| GET    | `/api/status`         | Client readiness, default quality, ffmpeg    |
+| GET    | `/api/search`         | `?query=&type=album\|track\|artist\|playlist&limit=` |
+| POST   | `/api/preview`        | `{ reference }` → resolved track list        |
+| POST   | `/api/downloads`      | `{ reference, quality? }` → starts a job      |
+| GET    | `/api/downloads`      | List all jobs                                |
+| GET    | `/api/downloads/:id`  | One job's status                             |
+| GET    | `/api/events`         | SSE stream of live job updates               |
+
+Example:
 
 ```bash
-# unit tests
-$ yarn run test
-
-# e2e tests
-$ yarn run test:e2e
-
-# test coverage
-$ yarn run test:cov
+curl -X POST http://localhost:3000/api/downloads \
+  -H 'Content-Type: application/json' \
+  -d '{"reference":"https://open.qobuz.com/album/abc123","quality":27}'
 ```
 
-## Support
+## How it works
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+1. **Credentials** — `BundleService` downloads the Qobuz web player bundle and
+   reassembles the `app_id` and candidate secrets (the "spoofbuz" technique).
+   Config values take precedence when provided.
+2. **Auth** — `QobuzClientService` logs in (or uses a token) to obtain a
+   `user_auth_token`, then validates the working secret against a probe track.
+3. **Signing** — `track/getFileUrl` requests are signed with
+   `md5("trackgetFileUrlformat_id<fmt>intentstreamtrack_id<id><ts><secret>")`.
+4. **Download** — `DownloadService` resolves the reference into a track list,
+   streams each file to disk with progress, then tags it via `MetadataService`.
 
-## Stay in touch
+## Development
 
-- Author - [Kamil Myśliwiec](https://kamilmysliwiec.com)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+```bash
+yarn start:dev   # watch mode
+yarn test        # unit tests
+yarn lint        # eslint --fix
+```
 
-## License
+## Project layout
 
-Nest is [MIT licensed](LICENSE).
+```
+src/
+  main.ts                     bootstrap (CORS, validation, port)
+  app.module.ts              wires config, static frontend, QobuzModule
+  qobuz/
+    qobuz.constants.ts       quality ids, endpoints, user agent
+    qobuz.types.ts           shared interfaces
+    bundle.service.ts        app_id + secret extraction
+    qobuz-client.service.ts  auth, signing, API endpoints
+    metadata.service.ts      FLAC (ffmpeg) + MP3 (node-id3) tagging
+    download.service.ts      job orchestration + progress
+    reference.util.ts        URL / shorthand parsing
+    qobuz.controller.ts      REST + SSE endpoints
+    dto/                     request validation
+public/                      static web UI (index.html, app.js, styles.css)
+```

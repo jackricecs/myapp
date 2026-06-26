@@ -3,6 +3,9 @@
 /node_modules
 /build
 
+# downloaded music
+/downloads
+
 # Logs
 logs
 *.log
